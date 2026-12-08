@@ -4,6 +4,7 @@ import com.willfp.eco.core.EcoPlugin
 import com.willfp.eco.core.integrations.antigrief.AntigriefIntegration
 import me.angeschossen.lands.api.LandsIntegration
 import me.angeschossen.lands.api.flags.type.Flags
+import me.angeschossen.lands.api.flags.type.RoleFlag
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Block
@@ -14,11 +15,19 @@ import org.bukkit.entity.Player
 
 class AntigriefLands(private val plugin: EcoPlugin) : AntigriefIntegration {
     private val landsIntegration = LandsIntegration.of(this.plugin)
+
+    private fun wildernessAllows(player: Player, location: Location, flag: RoleFlag, material: Material): Boolean {
+        val world = location.world ?: return true
+        return landsIntegration.getWorld(world)?.hasRoleFlag(player, location, flag, material, false) ?: true
+    }
+
     override fun canBreakBlock(
         player: Player,
         block: Block
     ): Boolean {
-        val area = landsIntegration.getArea(block.location) ?: return true
+        val location = block.location
+        val area = landsIntegration.getArea(location)
+            ?: return wildernessAllows(player, location, Flags.BLOCK_BREAK, block.type)
         val landPlayer = landsIntegration.getLandPlayer(player.uniqueId)
         return area.hasRoleFlag(landPlayer, Flags.BLOCK_BREAK, block.type, false)
                 || area.hasRoleFlag(landPlayer, Flags.HARVEST, block.type, false)
@@ -38,7 +47,9 @@ class AntigriefLands(private val plugin: EcoPlugin) : AntigriefIntegration {
         player: Player,
         block: Block
     ): Boolean {
-        val area = landsIntegration.getArea(block.location) ?: return true
+        val location = block.location
+        val area = landsIntegration.getArea(location)
+            ?: return wildernessAllows(player, location, Flags.BLOCK_PLACE, block.type)
         val landPlayer = landsIntegration.getLandPlayer(player.uniqueId)
         return area.hasRoleFlag(landPlayer, Flags.BLOCK_PLACE, block.type, false)
                 || area.hasRoleFlag(landPlayer, Flags.PLANT, block.type, false)
@@ -61,7 +72,8 @@ class AntigriefLands(private val plugin: EcoPlugin) : AntigriefIntegration {
     }
 
     override fun canPickupItem(player: Player, location: Location): Boolean {
-        val area = landsIntegration.getArea(location) ?: return true
+        val area = landsIntegration.getArea(location)
+            ?: return wildernessAllows(player, location, Flags.ITEM_PICKUP, Material.AIR)
         val landPlayer = landsIntegration.getLandPlayer(player.uniqueId)
         return area.hasRoleFlag(landPlayer, Flags.ITEM_PICKUP, Material.AIR, false)
     }

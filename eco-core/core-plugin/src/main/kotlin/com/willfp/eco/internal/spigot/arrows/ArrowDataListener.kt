@@ -3,6 +3,7 @@ package com.willfp.eco.internal.spigot.arrows
 import com.willfp.eco.core.EcoPlugin
 import com.willfp.eco.core.items.isEcoEmpty
 import org.bukkit.entity.Arrow
+import org.bukkit.entity.Entity
 import org.bukkit.entity.LivingEntity
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -41,6 +42,16 @@ class ArrowDataListener(
 
     @EventHandler(priority = EventPriority.MONITOR)
     fun onRemove(event: EntityRemoveEvent) {
-        event.entity.removeMetadata(SHOT_FROM, plugin)
+        clearBow(event.entity)
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    fun onLaunchComplete(event: ProjectileLaunchEvent) {
+        // A cancelled projectile may never enter the world or fire EntityRemoveEvent.
+        if (event.isCancelled) clearBow(event.entity)
+    }
+
+    private fun clearBow(entity: Entity) {
+        if (entity is Arrow) entity.removeMetadata(SHOT_FROM, plugin)
     }
 }
